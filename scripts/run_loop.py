@@ -61,7 +61,7 @@ def refresh_and_push():
     r = subprocess.run([sys.executable, "scripts/update_options.py"])
     if r.returncode != 0:
         print("scraper failed, skip commit", flush=True)
-        return
+        return False
     sh("git", "add", "data/")
     if subprocess.run(["git", "diff", "--quiet", "--staged"]).returncode == 0:
         print("No changes.", flush=True)
@@ -81,7 +81,7 @@ def main():
     started = datetime.now(BJ)
     deadline = started + MAX_RUNTIME
     print(f"loop start {started:%Y-%m-%d %H:%M} BJ, deadline {deadline:%H:%M}", flush=True)
-    last_done = None
+    last_done, misses = None, 0
     while True:
         now = datetime.now(BJ)
         slot = next_slot(now, last_done)
@@ -95,8 +95,11 @@ def main():
         if wait > 0:
             print(f"sleep {wait/60:.1f} min until {slot:%m-%d %H:%M}", flush=True)
             time.sleep(wait)
-        refresh_and_push()
+        misses = misses + 1 if refresh_and_push() is False else 0
         last_done = slot
+        if misses >= 2:   # this machine's address is probably refused: the next run gets another one
+            print("two refreshes in a row got nothing; handing off to a new machine", flush=True)
+            break
     print("loop end", flush=True)
 
 

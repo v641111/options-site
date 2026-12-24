@@ -479,7 +479,13 @@ def clean_nan(o):
 # ─── Main ──────────────────────────────────────────────────
 def main():
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    index_meta = []
+    index_meta, done = [], 0
+    # What the page shows now: an underlying that cannot be fetched keeps its last good entry
+    idx_path = OUT_DIR / "index.json"
+    try:
+        old = {u["code"]: u for u in json.loads(idx_path.read_text(encoding="utf-8"))["underlyings"]}
+    except (OSError, ValueError, KeyError):
+        old = {}
     for under in UNDERLYINGS:
         data = None
         for attempt in range(2):
@@ -491,8 +497,12 @@ def main():
             if data and data["contracts"]:
                 break
             time.sleep(2)
-        if not data:
+        if not data or not data["contracts"] or not data["_meta"]["spot"]["price"]:
+            print(f"  {under['code']}: nothing usable, keeping the last data")
+            if under["code"] in old:
+                index_meta.append(old[under["code"]])
             continue
+        done += 1
         today_str = trade_date_of(data["contracts"])
         data["_meta"]["tradeDate"] = today_str
 
@@ -528,8 +538,10 @@ def main():
             "ivSeries": constant_maturity_series(hist),
         })
 
+    if not done:
+        sys.exit("no underlying could be fetched; files left as they were")
+
     # Write index manifest
-    idx_path = OUT_DIR / "index.json"
     idx_path.write_text(
         json.dumps(clean_nan({
             "updated": datetime.now(BJ).isoformat(timespec="seconds"),
@@ -537,7 +549,7 @@ def main():
         }), ensure_ascii=False, indent=1, allow_nan=False),
         encoding="utf-8",
     )
-    print(f"\n✓ index.json: {len(index_meta)} underlyings")
+    print(f"\n✓ index.json: {len(index_meta)} underlyings, {done} fresh")
 
 
 if __name__ == "__main__":
