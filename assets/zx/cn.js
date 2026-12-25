@@ -15,6 +15,7 @@ Opt({isCn:true,title:'A股期权',host:'options.zxcapitalgroup.com',key:'zx-opt-
  defaults:{view:'chain',under:'510300',type:'P',margin:'cash',uplift:.1,px:'bid',fDelta:.3,days:'10-70',oi:'500',per:'2',mny:'otm',coi:'0',ivk:'atm',sortPick:['yld',-1],sortChain:['strike',-1],sortIv:['rel',-1]},
  put:'认沽',call:'认购',bidName:'买一价',ba:'买一 / 卖一',marginName:'交易所保证金',downs:[-15,-10,-5,0,5],ups:[-5,0,5,10,15],
  fp:v=>f(v,3),fk:k=>f(k,k<10?(Math.round(k*1000)%10?3:2):0),fo:(v,l)=>f(v,4),money:v=>v==null||isNaN(v)?'—':Math.round(v).toLocaleString('en-US')+' 元',exp:e=>+e.slice(5,7)+'月'+ +e.slice(8,10)+'日',
+ chip:e=>+e.slice(5,7)+'月',
  fee:()=>0,margin:(o,S)=>(o.isPut?Math.min(o.px+Math.max(.12*o.spot-o.otm,.07*o.K),o.K):o.px+Math.max(.12*o.spot-o.otm,.07*o.spot))*(1+S.uplift),
  tips:{exp:'到期月的第四个星期三，天数是日历日。',yld:'年化 = 时间价值 ÷ 占用资金 × 365 ÷ 剩余天数。\n只算标的不动、拿到到期能落袋的部分。\n灰色的行报价不全，只供参考。',cush:'标的跌（卖认购是涨）超过这个幅度，才开始亏钱。',prob:'到期被行权的概率，用 Delta 近似。',prem:'卖出一张收到的钱 = 成交价 × 10000。',mgn:'卖出一张要占用的钱，随上面的“资金”变。',ba:'直接卖出，成交在买一价附近。\n价差超过 5% 标黄，说明流动性差。',iv:'隐含波动率，由中间价反推。\n越高期权越贵，卖方收得多，风险也大。',oi:'未平仓的张数，下面是今天的成交。'},
  list:()=>idx?L:[],rows:id=>R[id]||null,ready:()=>[Object.keys(R).length,U.length],ensure:()=>null,scope:()=>true,
